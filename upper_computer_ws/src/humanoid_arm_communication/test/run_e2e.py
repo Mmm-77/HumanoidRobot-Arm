@@ -34,14 +34,14 @@ def build_echo_feedback(download_frame: bytes, add_error: int = 0) -> bytes:
     into an upload frame as if the motors reached those positions.
 
     Args:
-        download_frame: The 206-byte download frame.
+        download_frame: The 266-byte download frame.
         add_error: Bitmask to set on motor 1 (0 = no error).
     """
     # Unpack the pos array from the download frame at offset 4
-    pos_floats = struct.unpack_from("<10f", download_frame, offset=4)
+    pos_floats = struct.unpack_from("<13f", download_frame, offset=4)
 
     # Build the upload payload
-    errors = np.zeros(10, dtype=np.uint8)
+    errors = np.zeros(13, dtype=np.uint8)
     if add_error:
         errors[1] = add_error
 
@@ -50,10 +50,10 @@ def build_echo_feedback(download_frame: bytes, add_error: int = 0) -> bytes:
         *([0.0, 0.0, 0.0, 1.0]),           # 4f: IMU quat (identity)
         *([0.0, 0.0, 0.0]),                # 3f: IMU gyro
         0x00,                               # B: IMU state
-        *pos_floats,                        # 10f: Motor_Angle (echo target)
-        *([0.0] * 10),                      # 10f: Motor_Speed (zero)
-        *([0.0] * 10),                      # 10f: Motor_Torque (zero)
-        *errors,                            # 10B: Motor_Error
+        *pos_floats,                        # 13f: Motor_Angle (echo target)
+        *([0.0] * 13),                      # 13f: Motor_Speed (zero)
+        *([0.0] * 13),                      # 13f: Motor_Torque (zero)
+        *errors,                            # 13B: Motor_Error
     )
 
     assert len(payload) == UPLOAD_PAYLOAD_SIZE

@@ -1,22 +1,22 @@
 """Encode joint commands into the DownloadData_TypeDef binary frame.
 
-The C struct layout (ARM Cortex-M, default alignment):
+The C struct layout (ARM Cortex-M, default alignment, 12 motors):
 
     offset  size  field
     ------  ----  -----
     0       1     uint8_t  Head         (0x38)
     1       1     uint8_t  CtrlMode     (0=Weak, 1=Pos, 2=MIT)
     [2]     2     (padding)
-    4       40    float     Motor_MIT_Pos[10]   degrees, index 0 unused
-    44      40    float     Motor_MIT_Spd[10]   deg/s
-    84      40    float     Motor_MIT_Kp[10]
-    124     40    float     Motor_MIT_Kd[10]
-    164     40    float     Motor_MIT_Tff[10]   N·m
-    204     2     uint16_t  CRC_16
+    4       52    float     Motor_MIT_Pos[13]   degrees, index 0 unused
+    56      52    float     Motor_MIT_Spd[13]   deg/s
+    108     52    float     Motor_MIT_Kp[13]
+    160     52    float     Motor_MIT_Kd[13]
+    212     52    float     Motor_MIT_Tff[13]   N·m
+    264     2     uint16_t  CRC_16
     ----   ---
-    206  total
+    266  total
 
-CRC is computed over bytes [0..203] (everything before the CRC field).
+CRC is computed over bytes [0..263] (everything before the CRC field).
 """
 
 from __future__ import annotations
@@ -36,12 +36,12 @@ from .protocol import (
     DOWNLOAD_PAYLOAD_SIZE,
     HEADER_DOWNLOAD,
     RIGHT_ARM_MOTORS,
-    UPPER_MOTOR_TOTAL_NUM,
+    TOTAL_MOTORS,
 )
 from .unit_converter import rad_to_deg
 
-# struct format: B B 2x 10f 10f 10f 10f 10f  (little-endian)
-_DOWNLOAD_STRUCT = struct.Struct("<BB2x10f10f10f10f10f")
+# struct format: B B 2x 13f 13f 13f 13f 13f  (little-endian)
+_DOWNLOAD_STRUCT = struct.Struct("<BB2x13f13f13f13f13f")
 
 
 class CodecError(RuntimeError):
@@ -80,7 +80,7 @@ def encode_command(
     velocities_deg_per_s = np.asarray(rad_to_deg(velocities), dtype=np.float32)
 
     def _fill(motor_values: np.ndarray) -> np.ndarray:
-        arr = np.zeros(UPPER_MOTOR_TOTAL_NUM + 1, dtype=np.float32)
+        arr = np.zeros(TOTAL_MOTORS + 1, dtype=np.float32)
         for i, motor_id in enumerate(RIGHT_ARM_MOTORS):
             arr[motor_id] = motor_values[i]
         return arr
@@ -99,7 +99,7 @@ def encode_command(
     kd_array = _fill(np.asarray(kd, dtype=np.float32).flatten())
     tff_array = _fill(np.asarray(tff, dtype=np.float32).flatten())
 
-    # Flatten numpy arrays for struct.pack (expects 52 scalar args)
+    # Flatten numpy arrays for struct.pack (expects 67 scalar args)
     payload = _DOWNLOAD_STRUCT.pack(
         HEADER_DOWNLOAD,
         int(ctrl_mode),

@@ -11,7 +11,7 @@ from humanoid_arm_communication.protocol import (
     DOWNLOAD_PAYLOAD_SIZE,
     HEADER_DOWNLOAD,
     RIGHT_ARM_MOTORS,
-    UPPER_MOTOR_TOTAL_NUM,
+    TOTAL_MOTORS,
 )
 
 
@@ -44,7 +44,7 @@ def test_encode_motor_positions():
 
     # Unpack the pos array from the payload at the known offset
     # Offset of Motor_MIT_Pos[0]: 4 bytes into the struct
-    unpacked = struct.unpack_from("<10f", frame.data, offset=4)
+    unpacked = struct.unpack_from("<13f", frame.data, offset=4)
 
     # Index 0 should be 0 (unused), indices 1-4 should be angles in degrees
     assert unpacked[0] == 0.0
@@ -62,10 +62,10 @@ def test_encode_with_custom_gains():
 
     frame = encode_command(angles, velocities, kp=kp, kd=kd)
 
-    # Kp starts at offset 84
-    kp_unpacked = struct.unpack_from("<10f", frame.data, offset=84)
-    # Kd starts at offset 124
-    kd_unpacked = struct.unpack_from("<10f", frame.data, offset=124)
+    # Kp starts at offset 108
+    kp_unpacked = struct.unpack_from("<13f", frame.data, offset=108)
+    # Kd starts at offset 160
+    kd_unpacked = struct.unpack_from("<13f", frame.data, offset=160)
 
     for i, motor_id in enumerate(RIGHT_ARM_MOTORS):
         assert abs(kp_unpacked[motor_id] - kp[i]) < 0.001

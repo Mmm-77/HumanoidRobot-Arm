@@ -32,16 +32,16 @@ def _build_feedback_raw(
     if imu_gyro is None:
         imu_gyro = np.zeros(3, dtype=np.float32)
     if motor_angles_deg is None:
-        motor_angles_deg = np.zeros(10, dtype=np.float32)
+        motor_angles_deg = np.zeros(13, dtype=np.float32)
     if motor_speeds_dps is None:
-        motor_speeds_dps = np.zeros(10, dtype=np.float32)
+        motor_speeds_dps = np.zeros(13, dtype=np.float32)
     if motor_torques is None:
-        motor_torques = np.zeros(10, dtype=np.float32)
+        motor_torques = np.zeros(13, dtype=np.float32)
     if motor_errors is None:
-        motor_errors = np.zeros(10, dtype=np.uint8)
+        motor_errors = np.zeros(13, dtype=np.uint8)
 
     payload = struct.pack(
-        "<B3x4f3fB3x10f10f10f10B",
+        "<B3x4f3fB3x13f13f13f13Bx",
         head,
         *imu_quat,
         *imu_gyro,
@@ -58,7 +58,7 @@ def _build_feedback_raw(
 
 def test_decode_basic():
     """Decode a valid frame with known motor angles."""
-    angles_deg = np.zeros(10, dtype=np.float32)
+    angles_deg = np.zeros(13, dtype=np.float32)
     angles_deg[1] = 45.0
     angles_deg[2] = 30.0
 
@@ -73,7 +73,7 @@ def test_decode_basic():
 
 def test_decode_crc_fail():
     """CRC failure should return None."""
-    angles_deg = np.zeros(10, dtype=np.float32)
+    angles_deg = np.zeros(13, dtype=np.float32)
     raw = _build_feedback_raw(motor_angles_deg=angles_deg)
     # Corrupt a byte in the payload
     corrupted = bytearray(raw)
@@ -84,7 +84,7 @@ def test_decode_crc_fail():
 
 def test_decode_motor_errors():
     """Motor error flags should be correctly decoded."""
-    errors = np.zeros(10, dtype=np.uint8)
+    errors = np.zeros(13, dtype=np.uint8)
     errors[1] = 0x01  # Under-voltage on motor 1
 
     raw = _build_feedback_raw(motor_errors=errors)

@@ -42,13 +42,6 @@ def generate_launch_description() -> LaunchDescription:
         default_value=str(vision_share / "config" / "vision.yaml"),
         description="Vision node ROS parameter file.",
     )
-    kinematics_config = DeclareLaunchArgument(
-        "kinematics_config",
-        default_value=str(
-            kinematics_share / "config" / "kinematics.yaml"
-        ),
-        description="Kinematics node ROS parameter file.",
-    )
     communication_config = DeclareLaunchArgument(
         "communication_config",
         default_value=str(
@@ -72,7 +65,6 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
             vision_config,
-            kinematics_config,
             communication_config,
             runtime_config,
             rviz_config,
@@ -84,12 +76,6 @@ def generate_launch_description() -> LaunchDescription:
                 name="robot_state_publisher",
                 output="screen",
                 parameters=[{"robot_description": robot_description}],
-                remappings=[
-                    (
-                        "joint_states",
-                        "kinematics/joint_state",
-                    )
-                ],
             ),
 
             # --- Static transform: camera_tracking → base_link ---
@@ -127,10 +113,12 @@ def generate_launch_description() -> LaunchDescription:
                 name="kinematics_node",
                 output="screen",
                 parameters=[
-                    LaunchConfiguration("kinematics_config"),
-                    {"config_file": str(
-                        kinematics_share / "config" / "kinematics.yaml"
-                    )},
+                    {
+                        "config_file": str(
+                            kinematics_share / "config" / "kinematics.yaml"
+                        ),
+                        "simulation.publish_joint_states": True,
+                    },
                 ],
                 emulate_tty=True,
             ),

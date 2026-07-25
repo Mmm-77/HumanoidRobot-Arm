@@ -152,6 +152,7 @@ class CommunicationNode(Node):
         self._ctrl_mode: ControlMode = ControlMode.MIT
         self._frame_count = 0
         self._crc_fail_count = 0
+        self._verify_crc = bool(self._value("serial.verify_crc"))
 
         # Try to open serial initially
         self._try_open()
@@ -171,6 +172,7 @@ class CommunicationNode(Node):
             "serial.baudrate": 115200,
             "serial.read_timeout_s": 0.01,
             "serial.write_timeout_s": 0.05,
+            "serial.verify_crc": False,
             "processing_rate_hz": 200.0,
             "reconnect.feedback_timeout_s": 0.5,
             "reconnect.degraded_threshold_s": 0.2,
@@ -310,7 +312,7 @@ class CommunicationNode(Node):
         frames = self._parser.feed(raw)
         for frame in frames:
             try:
-                feedback = decode_feedback(frame, verify_crc=True)
+                feedback = decode_feedback(frame, verify_crc=self._verify_crc)
             except FeedbackError:
                 continue
 

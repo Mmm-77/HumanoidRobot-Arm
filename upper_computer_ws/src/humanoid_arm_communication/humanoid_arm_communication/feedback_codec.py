@@ -1,22 +1,23 @@
 """Decode the UploadData_TypeDef binary frame from the lower computer.
 
-The C struct layout (ARM Cortex-M, default alignment):
+The C struct layout (ARM Cortex-M, default alignment, 12 motors):
 
     offset  size  field
     ------  ----  -----
     0       1     uint8_t  Head              (0x31 upper / 0x41 lower)
     [1]     3     (padding)
     4       16    float     IMU_Quat[4]      quaternion [x, y, z, w]
-    20      12    float     IMU_Gyro[3]      angular velocity (rad/s?)
+    20      12    float     IMU_Gyro[3]      angular velocity
     32      1     uint8_t   IMU_State
     [33]    3     (padding)
-    36      40    float     Motor_Angle[10]  current angles, deg, idx 1..9
-    76      40    float     Motor_Speed[10]  current speeds, deg/s
-    116     40    float     Motor_Torque[10] current torque, N·m
-    156     10    uint8_t   Motor_Error[10]   error flag bitmask per motor
-    166     2     uint16_t  CRC_16
+    36      52    float     Motor_Angle[13]  current angles, deg, idx 1..12
+    88      52    float     Motor_Speed[13]  current speeds, deg/s
+    140     52    float     Motor_Torque[13] current torque, N·m
+    192     13    uint8_t   Motor_Error[13]  error flag bitmask per motor
+    [205]   1     (padding)
+    206     2     uint16_t  CRC_16
     ----   ---
-    168  total
+    208  total
 """
 
 from __future__ import annotations
@@ -51,8 +52,8 @@ class MotorErrorFlags(IntFlag):
 
 
 # struct format for the frame (excluding CRC, which is verified separately).
-# Layout: B 3x 4f 3f B 3x 10f 10f 10f 10B
-_UPLOAD_STRUCT = struct.Struct("<B3x4f3fB3x10f10f10f10B")
+# Layout: B 3x 4f 3f B 3x 13f 13f 13f 13B 1x (padding before CRC)
+_UPLOAD_STRUCT = struct.Struct("<B3x4f3fB3x13f13f13f13Bx")
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,7 @@ class FeedbackFrame:
     joint_torque_nm: np.ndarray     # 4-element
     joint_errors: np.ndarray        # 4-element, MotorErrorFlags bitmask
 
-    # --- Raw full arrays (indices 0..9, motor 1..9 at index 1..9) ---
+    # --- Raw full arrays (indices 0..12, motor 1..12 at index 1..12) ---
     all_angles_deg: np.ndarray
     all_speeds_deg_per_s: np.ndarray
     all_torques_nm: np.ndarray
@@ -93,15 +94,21 @@ class FeedbackError(RuntimeError):
     """Raised when feedback decoding fails."""
 
 
-def decode_feedback(raw: bytes, verify_crc: bool = True) -> FeedbackFrame | None:
+def decode_feedback(raw: bytes, verify_crc: bool = False) -> FeedbackFrame | None:
     """Decode a raw UploadData_TypeDef frame from the lower computer.
 
+    CRC verification is disabled by default because a known firmware-level
+    DMA race condition on the STM32 causes the CRC field to be inconsistent.
+    Instead, the frame parser (FrameParser) uses the header byte + fixed
+    frame size to detect frame boundaries.
+
     Args:
-        raw: Exactly UPLOAD_FRAME_SIZE (168) bytes.
+        raw: Exactly UPLOAD_FRAME_SIZE (208) bytes.
         verify_crc: If True, verify the CRC-16 before parsing.
+            Disabled by default due to known STM32 firmware issue.
 
     Returns:
-        FeedbackFrame, or None if CRC verification fails.
+        FeedbackFrame, or None if header validation or CRC verification fails.
     """
     from .protocol import UPLOAD_FRAME_SIZE
 
@@ -109,6 +116,11 @@ def decode_feedback(raw: bytes, verify_crc: bool = True) -> FeedbackFrame | None
         raise FeedbackError(
             f"Expected {UPLOAD_FRAME_SIZE} bytes, got {len(raw)}"
         )
+
+    # Validate header byte before any further processing
+    head = raw[0]
+    if head not in (HEADER_UPLOAD_UPPER, HEADER_UPLOAD_LOWER):
+        return None  # Invalid header – frame misaligned
 
     # Split payload and CRC
     payload = raw[:UPLOAD_PAYLOAD_SIZE]
@@ -124,10 +136,10 @@ def decode_feedback(raw: bytes, verify_crc: bool = True) -> FeedbackFrame | None
     quat_x, quat_y, quat_z, quat_w = raw_values[1:5]
     gyro_x, gyro_y, gyro_z = raw_values[5:8]
     imu_state = raw_values[8]
-    all_angles = raw_values[9:19]
-    all_speeds = raw_values[19:29]
-    all_torques = raw_values[29:39]
-    all_errors = raw_values[39:49]
+    all_angles = raw_values[9:22]    # 13 floats (motor indices 0..12)
+    all_speeds = raw_values[22:35]   # 13 floats
+    all_torques = raw_values[35:48]  # 13 floats
+    all_errors = raw_values[48:61]   # 13 uint8
 
     # Determine body side
     if head == HEADER_UPLOAD_UPPER:

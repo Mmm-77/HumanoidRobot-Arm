@@ -37,8 +37,10 @@ HEADER_UPLOAD_LOWER: Final[int] = 0x41   # 下位机→上位机：下肢
 
 # --- Motor count layout from UpperMotorCtrlTask.h ----------------------------
 
-# Total motors in the upper-body struct (indices 0..9, motors 1..9 used)
-UPPER_MOTOR_TOTAL_NUM: Final[int] = 9
+# Total motors in the struct (indices 0..12, motors 1..12 used).
+# Matches Lower_Motor_TotalNum (12) which is the larger of the two,
+# per the preprocessor logic in ComputerCtrlTask.h.
+TOTAL_MOTORS: Final[int] = 12
 # We only control the right arm: motors 1..4
 RIGHT_ARM_MOTORS: Final[range] = range(1, 5)
 # Right arm motor IDs: 1, 2, 3, 4
@@ -47,17 +49,17 @@ RIGHT_ARM_END: Final[int] = 4
 
 # --- Struct sizes (C compiler aligned, ARM Cortex-M, no packing) -------------
 
-# sizeof(DownloadData_TypeDef) for upper body (9 motors)
+# sizeof(DownloadData_TypeDef) with 12 motors (13-element arrays)
 # Layout: uint8 Head(1) + uint8 CtrlMode(1) + 2B pad +
-#         float[10]*5 (200B) + uint16 CRC(2B) = 206
-DOWNLOAD_FRAME_SIZE: Final[int] = 206
+#         float[13]*5 (260B) + uint16 CRC(2B) = 266
+DOWNLOAD_FRAME_SIZE: Final[int] = 266
 DOWNLOAD_PAYLOAD_SIZE: Final[int] = DOWNLOAD_FRAME_SIZE - 2  # minus CRC
 
-# sizeof(UploadData_TypeDef) for upper body (9 motors)
+# sizeof(UploadData_TypeDef) with 12 motors (13-element arrays)
 # Layout: uint8 Head(1) + 3B pad + float[4](16) + float[3](12) +
-#         uint8 State(1) + 3B pad + float[10]*3(120) +
-#         uint8[10](10) + uint16 CRC(2) = 168
-UPLOAD_FRAME_SIZE: Final[int] = 168
+#         uint8 State(1) + 3B pad + float[13]*3(156) +
+#         uint8[13](13) + 1B pad + uint16 CRC(2) = 208
+UPLOAD_FRAME_SIZE: Final[int] = 208
 UPLOAD_PAYLOAD_SIZE: Final[int] = UPLOAD_FRAME_SIZE - 2  # minus CRC
 
 # --- Default MIT control gains (tunable) -------------------------------------
