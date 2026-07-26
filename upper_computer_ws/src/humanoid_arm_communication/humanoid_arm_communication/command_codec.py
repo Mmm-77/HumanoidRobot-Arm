@@ -116,6 +116,8 @@ def encode_command(
         )
 
     crc = crc16_calculate(payload)
-    frame = payload + struct.pack("<H", crc)
+    # Pad to match sizeof(DownloadData_TypeDef) = 268 on the STM32.
+    # Layout: payload(264) + CRC(2) + zero-pad(2) = 268
+    frame = payload + struct.pack("<H", crc) + b'\x00\x00'
 
     return CommandFrame(data=frame, joint_angles_deg=angles_deg)

@@ -51,9 +51,9 @@ RIGHT_ARM_END: Final[int] = 4
 
 # sizeof(DownloadData_TypeDef) with 12 motors (13-element arrays)
 # Layout: uint8 Head(1) + uint8 CtrlMode(1) + 2B pad +
-#         float[13]*5 (260B) + uint16 CRC(2B) = 266
-DOWNLOAD_FRAME_SIZE: Final[int] = 266
-DOWNLOAD_PAYLOAD_SIZE: Final[int] = DOWNLOAD_FRAME_SIZE - 2  # minus CRC
+#         float[13]*5 (260B) + uint16 CRC(2B) + 2B tail-pad = 268
+DOWNLOAD_FRAME_SIZE: Final[int] = 268
+DOWNLOAD_PAYLOAD_SIZE: Final[int] = 264  # struct.Struct size (before CRC and padding)
 
 # sizeof(UploadData_TypeDef) with 12 motors (13-element arrays)
 # Layout: uint8 Head(1) + 3B pad + float[4](16) + float[3](12) +
