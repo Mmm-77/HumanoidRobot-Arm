@@ -21,20 +21,20 @@ communication_node:
     # --- MIT impedance control gains (per motor, sent to the lower computer) ---
     # τ = Kp · (θ_target − θ_current) + Kd · (ω_target − ω_current) + Tff
     # Motor 1 (joint_1)
-    mit.kp_1: 1.0
-    mit.kd_1: 0.05
+    mit.kp_1: 0.005
+    mit.kd_1: 0.0001
     mit.tff_1: 0.0
     # Motor 2 (joint_2)
-    mit.kp_2: 1.0
-    mit.kd_2: 0.05
+    mit.kp_2: 0.005
+    mit.kd_2: 0.0001
     mit.tff_2: 0.0
     # Motor 3 (joint_3)
-    mit.kp_3: 1.0
-    mit.kd_3: 0.05
+    mit.kp_3: 0.005
+    mit.kd_3: 0.0001
     mit.tff_3: 0.0
     # Motor 4 (joint_4)
-    mit.kp_4: 1.0
-    mit.kd_4: 0.05
+    mit.kp_4: 0.005
+    mit.kd_4: 0.0001
     mit.tff_4: 0.0
 
     # --- ROS 2 topics ---
